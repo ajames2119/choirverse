@@ -1,0 +1,297 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171b2b">
+<title>ChoirVerse | Music Studio</title>
+<style>
+:root{--bg:#101421;--panel:#1b2233;--panel2:#242d42;--purple:#a995ff;--text:#f4f3fb;--muted:#aab1c4;--line:#343d53}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:20px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.brand{font-size:23px;font-weight:bold;color:var(--purple)}
+.status{font-size:12px;color:#a9e5c1}
+main{max-width:1050px;margin:auto;padding:25px 18px}
+.hero{padding:25px 0}
+h1{font-size:32px;margin:0 0 10px}
+p{color:var(--muted);line-height:1.5}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;margin:17px 0}
+h2{font-size:18px;margin:0 0 15px}
+.upload{border:1px dashed #666d8b;border-radius:12px;padding:22px;text-align:center}
+button,.filebtn{border:0;border-radius:9px;padding:11px 15px;background:var(--purple);color:#171426;font-weight:bold;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+input[type=file]{max-width:100%;color:var(--muted)}
+.track{display:grid;grid-template-columns:75px 1fr;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.track:last-child{border:0}
+.track strong{font-size:14px}
+.track small{display:block;color:var(--muted);margin-top:4px}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls input[type=range]{width:100%;accent-color:var(--purple)}
+.track button{padding:8px 12px}
+.active{background:#6555a8!important;color:white!important}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+#message{font-size:13px;color:#c8baff;margin-top:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+.hidden{display:none}
+@media(min-width:650px){.track{grid-template-columns:100px 1fr}.track .controls{display:grid;grid-template-columns:auto auto 1fr;gap:12px}.track input[type=range]{min-width:100px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">♫ ChoirVerse</div>
+  <div class="status">● Music Studio</div>
+</header>
+<main>
+  <section class="hero">
+    <h1>Your music. Every voice.</h1>
+    <p>Import your music, explore individual choir parts, and practice at your own pace.</p>
+  </section>
+
+  <section class="panel">
+    <h2>01 · Sheet Music</h2>
+    <div class="upload">
+      <p>Import a MusicXML or XML score</p>
+      <input id="scoreFile" type="file" accept=".xml,.musicxml,text/xml,application/xml">
+      <p><small>Uncompressed MusicXML is supported in this first version.</small></p>
+    </div>
+    <div id="scoreName" class="message"></div>
+  </section>
+
+  <section class="panel">
+    <h2>02 · Choir Mixer</h2>
+    <p>Control each voice independently. Import a MusicXML score to load its parts.</p>
+    <div id="tracks">
+      <div class="track" data-track="Soprano">
+        <div><strong>Soprano</strong><small>Voice 1</small></div>
+        <div class="controls">
+          <button class="secondary mute">Mute</button>
+          <button class="secondary solo">Solo</button>
+          <input class="volume" type="range" min="0" max="100" value="80">
+        </div>
+      </div>
+      <div class="track" data-track="Alto">
+        <div><strong>Alto</strong><small>Voice 2</small></div>
+        <div class="controls">
+          <button class="secondary mute">Mute</button>
+          <button class="secondary solo">Solo</button>
+          <input class="volume" type="range" min="0" max="100" value="80">
+        </div>
+      </div>
+      <div class="track" data-track="Tenor">
+        <div><strong>Tenor</strong><small>Voice 3</small></div>
+        <div class="controls">
+          <button class="secondary mute">Mute</button>
+          <button class="secondary solo">Solo</button>
+          <input class="volume" type="range" min="0" max="100" value="80">
+        </div>
+      </div>
+      <div class="track" data-track="Bass">
+        <div><strong>Bass</strong><small>Voice 4</small></div>
+        <div class="controls">
+          <button class="secondary mute">Mute</button>
+          <button class="secondary solo">Solo</button>
+          <input class="volume" type="range" min="0" max="100" value="80">
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="playAll">▶ Play all</button>
+      <button id="stop" class="secondary">■ Stop</button>
+    </div>
+    <div id="message">Ready to load a score.</div>
+  </section>
+
+  <section class="panel">
+    <h2>03 · Audio Practice</h2>
+    <p>Choose an audio file from your phone to listen to it.</p>
+    <input id="audioFile" type="file" accept="audio/*">
+    <p id="audioName"></p>
+    <audio id="audioPlayer" controls class="hidden" style="width:100%"></audio>
+  </section>
+</main>
+<footer>ChoirVerse · Your online choir practice studio</footer>
+
+<script>
+const tracks = document.getElementById("tracks");
+let scoreParts = [];
+let audioContext = null;
+let scheduled = [];
+
+function setupTrack(row){
+  const mute = row.querySelector(".mute");
+  const solo = row.querySelector(".solo");
+  mute.onclick = () => {
+    row.dataset.muted = row.dataset.muted === "true" ? "false" : "true";
+    mute.classList.toggle("active", row.dataset.muted === "true");
+  };
+  solo.onclick = () => {
+    row.dataset.solo = row.dataset.solo === "true" ? "false" : "true";
+    solo.classList.toggle("active", row.dataset.solo === "true");
+  };
+}
+document.querySelectorAll(".track").forEach(setupTrack);
+
+function noteFrequency(step, octave, alter){
+  const semitones = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  return 440 * Math.pow(2, (semitones[step] + alter + (octave-4)*12 - 9)/12);
+}
+
+function getText(element, tag){
+  return element.getElementsByTagName(tag)[0]?.textContent?.trim() || "";
+}
+
+document.getElementById("scoreFile").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if(!file) return;
+  try{
+    const xmlText = await file.text();
+    const xml = new DOMParser().parseFromString(xmlText,"application/xml");
+    if(xml.querySelector("parsererror")) throw new Error("The XML file could not be read.");
+    const partNames = {};
+    [...xml.getElementsByTagName("score-part")].forEach(part => {
+      partNames[part.getAttribute("id")] = getText(part,"part-name") || "Choir Part";
+    });
+    const parts = [...xml.getElementsByTagName("part")];
+    scoreParts = parts.map((part,index) => {
+      const events = [];
+      let position = 0;
+      let divisions = 1;
+      let tempo = 100;
+      [...part.children].forEach(measure => {
+        if(measure.tagName !== "measure") return;
+        [...measure.children].forEach(el => {
+          if(el.tagName === "attributes"){
+            divisions = Number(getText(el,"divisions")) || divisions;
+          }
+          if(el.tagName === "direction"){
+            const sound = el.getElementsByTagName("sound")[0];
+            if(sound?.getAttribute("tempo")) tempo = Number(sound.getAttribute("tempo")) || tempo;
+          }
+          if(el.tagName === "note"){
+            const duration = Number(getText(el,"duration")) || divisions;
+            if(el.getElementsByTagName("chord").length === 0 && el.getElementsByTagName("grace").length === 0){
+              const pitch = el.getElementsByTagName("pitch")[0];
+              if(pitch){
+                const step = getText(pitch,"step");
+                const octave = Number(getText(pitch,"octave"));
+                const alter = Number(getText(pitch,"alter")) || 0;
+                events.push({
+                  time: position,
+                  duration,
+                  frequency: noteFrequency(step,octave,alter)
+                });
+              }
+              if(el.getElementsByTagName("rest").length === 0){
+                position += duration;
+              } else {
+                position += duration;
+              }
+            }
+          }
+          if(el.tagName === "backup"){
+            position -= Number(getText(el,"duration")) || 0;
+          }
+          if(el.tagName === "forward"){
+            position += Number(getText(el,"duration")) || 0;
+          }
+        });
+      });
+      return {name:partNames[part.getAttribute("id")] || `Part ${index+1}`,events,tempo};
+    });
+    renderTracks();
+    document.getElementById("scoreName").textContent = file.name;
+    document.getElementById("message").textContent = `Loaded ${scoreParts.length} score part(s).`;
+  }catch(error){
+    document.getElementById("message").textContent = "Import error: " + error.message;
+  }
+});
+
+function renderTracks(){
+  tracks.innerHTML = "";
+  scoreParts.forEach((part,index) => {
+    const row = document.createElement("div");
+    row.className = "track";
+    row.dataset.index = index;
+    row.innerHTML = `<div><strong></strong><small>Imported part ${index+1}</small></div>
+      <div class="controls">
+      <button class="secondary mute">Mute</button>
+      <button class="secondary solo">Solo</button>
+      <input class="volume" aria-label="Volume" type="range" min="0" max="100" value="80">
+      </div>`;
+    row.querySelector("strong").textContent = part.name;
+    tracks.appendChild(row);
+    setupTrack(row);
+  });
+}
+
+function stopPlayback(){
+  scheduled.forEach(node => { try{node.stop()}catch(e){} });
+  scheduled = [];
+}
+
+async function playParts(selectedIndex = null){
+  stopPlayback();
+  if(!scoreParts.length){
+    document.getElementById("message").textContent = "Please import a MusicXML score first.";
+    return;
+  }
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if(!AudioCtx){
+    document.getElementById("message").textContent = "Your browser does not support Web Audio.";
+    return;
+  }
+  audioContext ||= new AudioCtx();
+  await audioContext.resume();
+  const rows = [...tracks.querySelectorAll(".track")];
+  const hasSolo = rows.some(row => row.dataset.solo === "true");
+  const start = audioContext.currentTime + 0.15;
+  scoreParts.forEach((part,index) => {
+    const row = rows[index];
+    if(!row || (selectedIndex !== null && index !== selectedIndex)) return;
+    if(row.dataset.muted === "true") return;
+    if(hasSolo && row.dataset.solo !== "true" && selectedIndex === null) return;
+    const volume = Number(row.querySelector(".volume").value)/100;
+    part.events.forEach(note => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const secondsPerDivision = 60 / (part.tempo || 100) / 2;
+      const when = start + note.time * secondsPerDivision;
+      const duration = Math.max(0.08,note.duration * secondsPerDivision);
+      oscillator.type = "sine";
+      oscillator.frequency.value = note.frequency;
+      gain.gain.setValueAtTime(0,when);
+      gain.gain.linearRampToValueAtTime(volume * 0.13,when+0.02);
+      gain.gain.setValueAtTime(volume * 0.13,when+duration*0.85);
+      gain.gain.linearRampToValueAtTime(0,when+duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(when);
+      oscillator.stop(when+duration+0.02);
+      scheduled.push(oscillator);
+    });
+  });
+  document.getElementById("message").textContent = "Playing score reference tones.";
+}
+
+document.getElementById("playAll").onclick = () => playParts();
+document.getElementById("stop").onclick = () => {
+  stopPlayback();
+  document.getElementById("message").textContent = "Playback stopped.";
+};
+
+document.getElementById("audioFile").addEventListener("change",event => {
+  const file = event.target.files[0];
+  if(!file) return;
+  const player = document.getElementById("audioPlayer");
+  if(player.dataset.url) URL.revokeObjectURL(player.dataset.url);
+  const url = URL.createObjectURL(file);
+  player.src = url;
+  player.dataset.url = url;
+  player.classList.remove("hidden");
+  document.getElementById("audioName").textContent = file.name;
+});
+</script>
+</body>
+</html>
