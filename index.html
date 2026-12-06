@@ -162,6 +162,7 @@ input[type=file]{
   font-size:13px;
   color:#c8baff;
   margin-top:12px;
+  line-height:1.5;
 }
 
 footer{
@@ -227,7 +228,7 @@ footer{
       type="file"
       accept=".xml,.musicxml,text/xml,application/xml"
     >
-    <p><small>Uncompressed MusicXML is supported in this version.</small></p>
+    <p><small>Uncompressed MusicXML is supported.</small></p>
   </div>
 
   <div id="scoreName"></div>
@@ -296,6 +297,7 @@ footer{
   </div>
 
   <div class="actions">
+    <button id="testSound" class="secondary">♪ Test Sound</button>
     <button id="playAll">▶ Play All</button>
     <button id="stop" class="secondary">■ Stop</button>
   </div>
@@ -330,22 +332,324 @@ footer{
 </footer>
 
 <script>
+"use strict";
 
 const tracks = document.getElementById("tracks");
+const message = document.getElementById("message");
 
 let scoreParts = [];
 let audioContext = null;
+let masterGain = null;
 let scheduled = [];
-
-const message = document.getElementById("message");
-
-// DISPLAY STATUS
+let playbackTimer = null;
+let playbackToken = 0;
 
 function showMessage(text){
   message.textContent = text;
 }
 
-// INITIALIZE TRACK CONTROLS
+// AUDIO ENGINE
+
+async function initializeAudio(){
+
+  const AudioCtx =
+    window.AudioContext || window.webkitAudioContext;
+
+  if(!AudioCtx){
+    throw new Error("Web Audio is not supported by this browser.");
+  }
+
+  if(!audioContext || audioContext.state === "closed"){
+
+    audioContext = new AudioCtx();
+
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 1;
+    masterGain.connect(audioContext.destination);
+
+  }
+
+  if(audioContext.state !== "running"){
+    await audioContext.resume();
+  }
+
+  if(audioContext.state !== "running"){
+    throw new Error("Audio could not start. Check your browser settings.");
+  }
+
+  return audioContext;
+}
+
+// TEST SOUND
+
+async function testSound(){
+
+  try{
+
+    await initializeAudio();
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    const now = audioContext.currentTime;
+
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(440,now);
+
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(0.25,now + 0.05);
+    gain.gain.setValueAtTime(0.25,now + 0.7);
+    gain.gain.linearRampToValueAtTime(0,now + 1);
+
+    oscillator.connect(gain);
+    gain.connect(masterGain);
+
+    oscillator.start(now);
+    oscillator.stop(now + 1.05);
+
+    showMessage("Test sound playing. You should hear a tone.");
+
+  }catch(error){
+
+    showMessage("Audio error: " + error.message);
+
+  }
+}
+
+document.getElementById("testSound").onclick = testSound;
+
+// NOTE FREQUENCY
+
+function noteFrequency(step,octave,alter = 0){
+
+  const semitones = {
+    C:0,
+    D:2,
+    E:4,
+    F:5,
+    G:7,
+    A:9,
+    B:11
+  };
+
+  if(!(step in semitones)) return 0;
+
+  const midi =
+    (octave + 1) * 12 + semitones[step] + alter;
+
+  return 440 * Math.pow(2,(midi - 69)/12);
+
+}
+
+// XML HELPERS
+
+function child(element,name){
+
+  return [...element.children].find(
+    item => item.localName === name
+  );
+
+}
+
+function descendants(element,name){
+
+  return [...element.getElementsByTagName("*")].filter(
+    item => item.localName === name
+  );
+
+}
+
+function value(element,name){
+
+  const found = child(element,name);
+
+  return found ? found.textContent.trim() : "";
+
+}
+
+// IMPORT MUSICXML
+
+document.getElementById("scoreFile")
+.addEventListener("change",async event => {
+
+  const file = event.target.files[0];
+
+  if(!file) return;
+
+  try{
+
+    showMessage("Reading MusicXML...");
+
+    const xmlText = await file.text();
+
+    const xml = new DOMParser().parseFromString(
+      xmlText,
+      "application/xml"
+    );
+
+    if(xml.getElementsByTagName("parsererror").length){
+      throw new Error("Invalid XML file.");
+    }
+
+    const scorePartList = descendants(xml,"score-part");
+    const partElements = descendants(xml,"part");
+
+    if(!partElements.length){
+      throw new Error("No musical parts found.");
+    }
+
+    const partNames = {};
+
+    scorePartList.forEach(part => {
+
+      partNames[part.getAttribute("id")] =
+        value(part,"part-name") || "Choir Part";
+
+    });
+
+    scoreParts = partElements.map((part,index) => {
+
+      const events = [];
+
+      let position = 0;
+      let divisions = 1;
+      let tempo = 100;
+
+      [...part.children].forEach(measure => {
+
+        if(measure.localName !== "measure") return;
+
+        [...measure.children].forEach(element => {
+
+          const tag = element.localName;
+
+          if(tag === "attributes"){
+
+            const newDivisions =
+              Number(value(element,"divisions"));
+
+            if(newDivisions > 0){
+              divisions = newDivisions;
+            }
+
+          }
+
+          if(tag === "direction"){
+
+            const sound = child(element,"sound");
+
+            if(sound && sound.getAttribute("tempo")){
+              tempo = Number(sound.getAttribute("tempo")) || tempo;
+            }
+
+            const metronome =
+              descendants(element,"per-minute")[0];
+
+            if(metronome){
+              tempo = Number(metronome.textContent) || tempo;
+            }
+
+          }
+
+          if(tag === "note"){
+
+            const durationUnits =
+              Number(value(element,"duration")) || divisions;
+
+            const durationBeats = durationUnits / divisions;
+
+            const isChord = !!child(element,"chord");
+            const isGrace = !!child(element,"grace");
+            const pitch = child(element,"pitch");
+
+            if(pitch && !isGrace){
+
+              const step = value(pitch,"step");
+              const octave = Number(value(pitch,"octave"));
+              const alter = Number(value(pitch,"alter")) || 0;
+
+              const frequency =
+                noteFrequency(step,octave,alter);
+
+              if(frequency > 0){
+
+                events.push({
+                  time:position,
+                  duration:durationBeats,
+                  frequency
+                });
+
+              }
+
+            }
+
+            if(!isChord && !isGrace){
+              position += durationBeats;
+            }
+
+          }
+
+          if(tag === "backup"){
+
+            const duration =
+              Number(value(element,"duration")) || 0;
+
+            position -= duration / divisions;
+            position = Math.max(0,position);
+
+          }
+
+          if(tag === "forward"){
+
+            const duration =
+              Number(value(element,"duration")) || 0;
+
+            position += duration / divisions;
+
+          }
+
+        });
+
+      });
+
+      return {
+        name:
+          partNames[part.getAttribute("id")] ||
+          `Part ${index + 1}`,
+        events,
+        tempo
+      };
+
+    });
+
+    stopPlayback();
+    renderTracks();
+
+    document.getElementById("scoreName").textContent =
+      "Loaded file: " + file.name;
+
+    const totalNotes = scoreParts.reduce(
+      (total,part) => total + part.events.length,
+      0
+    );
+
+    showMessage(
+      `Loaded ${scoreParts.length} parts and ${totalNotes} notes.`
+    );
+
+    if(totalNotes === 0){
+      showMessage("File loaded, but no playable pitched notes were found.");
+    }
+
+  }catch(error){
+
+    showMessage("Import error: " + error.message);
+
+  }
+
+});
+
+// TRACK CONTROLS
 
 function setupTrack(row){
 
@@ -353,11 +657,9 @@ function setupTrack(row){
   const mute = row.querySelector(".mute");
   const solo = row.querySelector(".solo");
 
-  if(play){
-    play.onclick = () => {
-      playParts(Number(row.dataset.index));
-    };
-  }
+  play.onclick = () => {
+    playParts(Number(row.dataset.index));
+  };
 
   mute.onclick = () => {
 
@@ -385,199 +687,7 @@ function setupTrack(row){
 
 }
 
-document.querySelectorAll(".track").forEach(setupTrack);
-
-// NOTE FREQUENCY
-
-function noteFrequency(step,octave,alter){
-
-  const semitones = {
-    C:0,
-    D:2,
-    E:4,
-    F:5,
-    G:7,
-    A:9,
-    B:11
-  };
-
-  return 440 * Math.pow(
-    2,
-    (semitones[step] + alter + (octave-4)*12 - 9)/12
-  );
-
-}
-
-// XML TEXT READER
-
-function getText(element,tag){
-
-  return element.getElementsByTagName(tag)[0]
-    ?.textContent?.trim() || "";
-
-}
-
-// IMPORT MUSICXML
-
-document.getElementById("scoreFile")
-.addEventListener("change",async event => {
-
-  const file = event.target.files[0];
-
-  if(!file) return;
-
-  try{
-
-    showMessage("Reading your MusicXML score...");
-
-    const xmlText = await file.text();
-
-    const xml = new DOMParser().parseFromString(
-      xmlText,
-      "application/xml"
-    );
-
-    if(xml.querySelector("parsererror")){
-      throw new Error("The XML file could not be read.");
-    }
-
-    const partNames = {};
-
-    [...xml.getElementsByTagName("score-part")]
-    .forEach(part => {
-
-      partNames[part.getAttribute("id")] =
-        getText(part,"part-name") || "Choir Part";
-
-    });
-
-    const parts = [...xml.getElementsByTagName("part")];
-
-    if(!parts.length){
-      throw new Error("No musical parts were found.");
-    }
-
-    scoreParts = parts.map((part,index) => {
-
-      const events = [];
-
-      let position = 0;
-      let divisions = 1;
-      let tempo = 100;
-
-      [...part.children].forEach(measure => {
-
-        if(measure.tagName !== "measure") return;
-
-        [...measure.children].forEach(el => {
-
-          if(el.tagName === "attributes"){
-
-            divisions =
-              Number(getText(el,"divisions")) || divisions;
-
-          }
-
-          if(el.tagName === "direction"){
-
-            const sound =
-              el.getElementsByTagName("sound")[0];
-
-            if(sound?.getAttribute("tempo")){
-              tempo =
-                Number(sound.getAttribute("tempo")) || tempo;
-            }
-
-          }
-
-          if(el.tagName === "note"){
-
-            const duration =
-              Number(getText(el,"duration")) || divisions;
-
-            const isChord =
-              el.getElementsByTagName("chord").length > 0;
-
-            const isGrace =
-              el.getElementsByTagName("grace").length > 0;
-
-            if(!isChord && !isGrace){
-
-              const pitch =
-                el.getElementsByTagName("pitch")[0];
-
-              if(pitch){
-
-                const step = getText(pitch,"step");
-
-                const octave =
-                  Number(getText(pitch,"octave"));
-
-                const alter =
-                  Number(getText(pitch,"alter")) || 0;
-
-                if(step && Number.isFinite(octave)){
-
-                  events.push({
-                    time:position,
-                    duration:duration,
-                    frequency:noteFrequency(
-                      step,
-                      octave,
-                      alter
-                    )
-                  });
-
-                }
-
-              }
-
-              position += duration;
-
-            }
-
-          }
-
-          if(el.tagName === "backup"){
-            position -= Number(getText(el,"duration")) || 0;
-          }
-
-          if(el.tagName === "forward"){
-            position += Number(getText(el,"duration")) || 0;
-          }
-
-        });
-
-      });
-
-      return {
-        name:
-          partNames[part.getAttribute("id")] ||
-          `Part ${index+1}`,
-        events,
-        tempo
-      };
-
-    });
-
-    renderTracks();
-
-    document.getElementById("scoreName").textContent =
-      "Loaded file: " + file.name;
-
-    showMessage(
-      `Successfully loaded ${scoreParts.length} musical part(s).`
-    );
-
-  }catch(error){
-
-    showMessage("Import error: " + error.message);
-
-  }
-
-});
-
-// CREATE MIXER TRACKS
+// DISPLAY IMPORTED PARTS
 
 function renderTracks(){
 
@@ -595,15 +705,12 @@ function renderTracks(){
     row.innerHTML = `
       <div>
         <strong></strong>
-        <small>Imported part ${index+1}</small>
+        <small>Imported part ${index + 1}</small>
       </div>
 
       <div class="controls">
-
         <button class="play-part">▶ Play</button>
-
         <button class="secondary mute">Mute</button>
-
         <button class="secondary solo">Solo</button>
 
         <input
@@ -614,7 +721,6 @@ function renderTracks(){
           value="80"
           aria-label="Track volume"
         >
-
       </div>
     `;
 
@@ -628,14 +734,21 @@ function renderTracks(){
 
 }
 
-// STOP ALL SCHEDULED NOTES
+// STOP PLAYBACK
 
 function stopPlayback(){
 
-  scheduled.forEach(node => {
+  playbackToken++;
+
+  if(playbackTimer){
+    clearTimeout(playbackTimer);
+    playbackTimer = null;
+  }
+
+  scheduled.forEach(oscillator => {
 
     try{
-      node.stop();
+      oscillator.stop();
     }catch(error){}
 
   });
@@ -644,165 +757,177 @@ function stopPlayback(){
 
 }
 
-// PLAY ALL OR INDIVIDUAL PART
+// PLAY MUSIC
 
 async function playParts(selectedIndex = null){
 
-  stopPlayback();
-
   if(!scoreParts.length){
-
     showMessage("Please import a MusicXML score first.");
-
     return;
-
   }
 
-  const AudioCtx =
-    window.AudioContext || window.webkitAudioContext;
+  try{
 
-  if(!AudioCtx){
+    await initializeAudio();
 
-    showMessage("Your browser does not support Web Audio.");
+    stopPlayback();
 
-    return;
+    const token = playbackToken;
 
-  }
+    const rows = [...tracks.querySelectorAll(".track")];
 
-  audioContext ||= new AudioCtx();
+    const hasSolo = rows.some(
+      row => row.dataset.solo === "true"
+    );
 
-  await audioContext.resume();
+    const start = audioContext.currentTime + 0.15;
 
-  const rows = [...tracks.querySelectorAll(".track")];
+    let noteCount = 0;
+    let longestEnd = start;
 
-  const hasSolo =
-    rows.some(row => row.dataset.solo === "true");
+    scoreParts.forEach((part,index) => {
 
-  const start = audioContext.currentTime + 0.15;
+      const row = rows[index];
 
-  let noteCount = 0;
+      if(!row) return;
 
-  scoreParts.forEach((part,index) => {
-
-    const row = rows[index];
-
-    if(!row) return;
-
-    if(selectedIndex !== null && index !== selectedIndex){
-      return;
-    }
-
-    if(row.dataset.muted === "true"){
-      return;
-    }
-
-    if(
-      hasSolo &&
-      row.dataset.solo !== "true" &&
-      selectedIndex === null
-    ){
-      return;
-    }
-
-    const volume =
-      Number(row.querySelector(".volume").value)/100;
-
-    part.events.forEach(note => {
-
-      if(!Number.isFinite(note.frequency) || note.frequency <= 0){
+      if(
+        selectedIndex !== null &&
+        index !== selectedIndex
+      ){
         return;
       }
 
-      const oscillator = audioContext.createOscillator();
+      if(row.dataset.muted === "true") return;
 
-      const gain = audioContext.createGain();
+      if(
+        selectedIndex === null &&
+        hasSolo &&
+        row.dataset.solo !== "true"
+      ){
+        return;
+      }
 
-      const secondsPerDivision =
-        60 / (part.tempo || 100) / 2;
+      const volume =
+        Number(row.querySelector(".volume").value)/100;
 
-      const when =
-        start + note.time * secondsPerDivision;
+      const secondsPerBeat =
+        60/(part.tempo || 100);
 
-      const duration = Math.max(
-        0.08,
-        note.duration * secondsPerDivision
-      );
+      part.events.forEach(note => {
 
-      oscillator.type = "sine";
+        if(
+          !Number.isFinite(note.frequency) ||
+          note.frequency <= 0
+        ){
+          return;
+        }
 
-      oscillator.frequency.value = note.frequency;
+        const when =
+          start + note.time * secondsPerBeat;
 
-      gain.gain.setValueAtTime(0,when);
+        const duration = Math.max(
+          0.08,
+          note.duration * secondsPerBeat
+        );
 
-      gain.gain.linearRampToValueAtTime(
-        volume * 0.13,
-        when + 0.02
-      );
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
 
-      gain.gain.setValueAtTime(
-        volume * 0.13,
-        when + duration * 0.85
-      );
+        oscillator.type = "sine";
 
-      gain.gain.linearRampToValueAtTime(
-        0,
-        when + duration
-      );
+        oscillator.frequency.setValueAtTime(
+          note.frequency,
+          when
+        );
 
-      oscillator.connect(gain);
+        const peak = volume * 0.13;
 
-      gain.connect(audioContext.destination);
+        gain.gain.setValueAtTime(0,when);
 
-      oscillator.start(when);
+        gain.gain.linearRampToValueAtTime(
+          peak,
+          when + 0.02
+        );
 
-      oscillator.stop(when + duration + 0.02);
+        gain.gain.setValueAtTime(
+          peak,
+          when + duration * 0.85
+        );
 
-      scheduled.push(oscillator);
+        gain.gain.linearRampToValueAtTime(
+          0,
+          when + duration
+        );
 
-      noteCount++;
+        oscillator.connect(gain);
+        gain.connect(masterGain);
+
+        oscillator.start(when);
+        oscillator.stop(when + duration + 0.03);
+
+        scheduled.push(oscillator);
+
+        noteCount++;
+
+        longestEnd = Math.max(
+          longestEnd,
+          when + duration
+        );
+
+      });
 
     });
 
-  });
+    if(!noteCount){
+      showMessage("No playable notes found in the selected part(s).");
+      return;
+    }
 
-  if(noteCount === 0){
+    if(selectedIndex !== null){
 
-    showMessage("No playable notes found in the selected part(s).");
+      showMessage(
+        "Playing " + scoreParts[selectedIndex].name + "."
+      );
 
-    return;
+    }else{
 
-  }
+      showMessage("Playing all selected choir parts.");
 
-  if(selectedIndex !== null){
+    }
 
-    showMessage(
-      "Playing " + scoreParts[selectedIndex].name + "."
-    );
+    playbackTimer = setTimeout(() => {
 
-  }else{
+      if(token !== playbackToken) return;
 
-    showMessage("Playing all selected choir parts.");
+      scheduled = [];
+      playbackTimer = null;
+
+      showMessage("Playback finished.");
+
+    },Math.max(0,(longestEnd - audioContext.currentTime)*1000 + 200));
+
+  }catch(error){
+
+    showMessage("Playback error: " + error.message);
 
   }
 
 }
 
-// PLAY ALL BUTTON
+// INITIAL TRACKS
+
+document.querySelectorAll(".track").forEach(setupTrack);
+
+// MAIN BUTTONS
 
 document.getElementById("playAll").onclick = () => {
-
   playParts();
-
 };
 
-// STOP BUTTON
-
 document.getElementById("stop").onclick = () => {
-
   stopPlayback();
-
   showMessage("Playback stopped.");
-
 };
 
 // AUDIO FILE IMPORT
@@ -814,19 +939,15 @@ document.getElementById("audioFile")
 
   if(!file) return;
 
-  const player =
-    document.getElementById("audioPlayer");
+  const player = document.getElementById("audioPlayer");
 
   if(player.dataset.url){
-
     URL.revokeObjectURL(player.dataset.url);
-
   }
 
   const url = URL.createObjectURL(file);
 
   player.src = url;
-
   player.dataset.url = url;
 
   player.classList.remove("hidden");
@@ -835,7 +956,6 @@ document.getElementById("audioFile")
     "Selected audio: " + file.name;
 
 });
-
 </script>
 
 </body>
