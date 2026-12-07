@@ -1,11 +1,321 @@
 
-<!-- TWO OMR OPTIONS -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171b2b">
+<title>ChoirVerse | Music Studio</title>
+
+<style>
+:root{
+  --bg:#101421;
+  --panel:#1b2233;
+  --panel2:#242d42;
+  --purple:#a995ff;
+  --text:#f4f3fb;
+  --muted:#aab1c4;
+  --line:#343d53;
+  --green:#a9e5c1;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+
+header{
+  padding:20px 5%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid var(--line);
+}
+
+.brand{
+  font-size:23px;
+  font-weight:bold;
+  color:var(--purple);
+}
+
+.status{
+  font-size:12px;
+  color:var(--green);
+}
+
+main{
+  max-width:1050px;
+  margin:auto;
+  padding:25px 18px;
+}
+
+.hero{padding:25px 0}
+
+h1{
+  font-size:32px;
+  margin:0 0 10px;
+}
+
+p{
+  color:var(--muted);
+  line-height:1.5;
+}
+
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:15px;
+  padding:18px;
+  margin:17px 0;
+}
+
+h2{
+  font-size:18px;
+  margin:0 0 15px;
+}
+
+.upload{
+  border:1px dashed #666d8b;
+  border-radius:12px;
+  padding:20px;
+  text-align:center;
+  margin:12px 0;
+}
+
+button,.linkbutton{
+  display:inline-block;
+  border:0;
+  border-radius:9px;
+  padding:11px 15px;
+  background:var(--purple);
+  color:#171426;
+  font-weight:bold;
+  cursor:pointer;
+  text-decoration:none;
+  font-size:13px;
+}
+
+button.secondary,.linkbutton.secondary{
+  background:var(--panel2);
+  color:var(--text);
+  border:1px solid var(--line);
+}
+
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+input[type=file]{
+  max-width:100%;
+  color:var(--muted);
+}
+
+.track{
+  display:grid;
+  grid-template-columns:150px 1fr;
+  gap:12px;
+  align-items:center;
+  padding:14px 0;
+  border-bottom:1px solid var(--line);
+}
+
+.track:last-child{border:0}
+
+.track strong{font-size:14px}
+
+.track small{
+  display:block;
+  color:var(--muted);
+  margin-top:4px;
+}
+
+.controls{
+  display:grid;
+  grid-template-columns:auto auto auto 1fr;
+  gap:10px;
+  align-items:center;
+}
+
+.controls input[type=range]{
+  width:100%;
+  accent-color:var(--purple);
+}
+
+.track button{
+  padding:9px 11px;
+  font-size:12px;
+}
+
+.active{
+  background:#6555a8!important;
+  color:white!important;
+}
+
+.actions{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  margin-top:15px;
+}
+
+#message{
+  font-size:13px;
+  color:#c8baff;
+  margin-top:12px;
+  line-height:1.5;
+}
+
+.notice{
+  border:1px solid #655a37;
+  background:#302a1c;
+  color:#ffe0a3;
+  border-radius:10px;
+  padding:12px;
+  font-size:13px;
+  line-height:1.5;
+  margin:12px 0;
+}
+
+.info{
+  border:1px solid #454b70;
+  background:#22263c;
+  color:#d9d5ff;
+  border-radius:10px;
+  padding:12px;
+  font-size:13px;
+  line-height:1.5;
+  margin:12px 0;
+}
+
+.omr-option{
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:15px;
+  margin:12px 0;
+}
+
+.omr-option h3{
+  margin:0 0 8px;
+  font-size:16px;
+}
+
+.omr-option p{
+  font-size:13px;
+}
+
+.omr-option .actions{
+  margin-top:12px;
+}
+
+#pdfPreview{
+  width:100%;
+  height:420px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:white;
+  margin-top:12px;
+}
+
+.hidden{display:none!important}
+
+footer{
+  text-align:center;
+  color:var(--muted);
+  font-size:12px;
+  padding:25px;
+}
+
+@media(max-width:650px){
+  .track{
+    grid-template-columns:1fr;
+    gap:10px;
+  }
+
+  .controls{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+
+  .controls input[type=range]{
+    grid-column:1/-1;
+  }
+
+  h1{font-size:27px}
+
+  #pdfPreview{height:320px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">♫ ChoirVerse</div>
+  <div class="status">● Music Studio</div>
+</header>
+
+<main>
+
+<section class="hero">
+  <h1>Your music. Every voice.</h1>
+  <p>
+    Import your sheet music, explore individual choir parts,
+    and practice at your own pace.
+  </p>
+</section>
+
+<!-- 01 PDF SHEET MUSIC -->
+
+<section class="panel">
+  <h2>01 · PDF Sheet Music</h2>
+
+  <p>
+    Upload your printed sheet music PDF and preview it
+    before converting it into playable musical notes.
+  </p>
+
+  <div class="upload">
+    <p><strong>Select your PDF sheet music</strong></p>
+
+    <input
+      id="pdfFile"
+      type="file"
+      accept=".pdf,application/pdf"
+    >
+
+    <p><small>PDF upload and preview supported.</small></p>
+  </div>
+
+  <div id="pdfName"></div>
+
+  <iframe
+    id="pdfPreview"
+    class="hidden"
+    title="Sheet music PDF preview">
+  </iframe>
+
+  <div class="notice">
+    <strong>Important: PDF recognition</strong><br><br>
+    Uploading a PDF only previews the document.
+    Use one of the recognition options below to convert
+    printed music into MusicXML.
+  </div>
+</section>
+
+<!-- 02 OMR ENGINES -->
 
 <section class="panel">
   <h2>02 · Choose Your OMR Engine</h2>
 
   <p>
-    ChoirVerse provides two online recognition options.
+    ChoirVerse provides two recognition options.
     Try both and compare their MusicXML results.
   </p>
 
@@ -13,9 +323,9 @@
     <h3>Option A · SheetScan</h3>
 
     <p>
-      Use SheetScan to recognize your printed sheet music.
-      Upload your PDF, process the score, and export the
-      result as MusicXML.
+      Keep using your existing SheetScan workflow.
+      Upload your PDF, recognize the score, and export
+      the result as MusicXML.
     </p>
 
     <div class="actions">
@@ -33,15 +343,13 @@
     <h3>Option B · Notalumi</h3>
 
     <p>
-      Try Notalumi as an alternative browser-based
-      optical music recognition tool. It supports
-      printed sheet music and MusicXML export.
+      An alternative browser-based sheet music recognition
+      tool. It supports printed sheet music and MusicXML export.
     </p>
 
     <p>
-      Use this option to compare how it recognizes
-      your five vocal parts. Check the result carefully
-      before exporting.
+      Try this option when SheetScan merges your five
+      vocal staves. Check the recognized score before exporting.
     </p>
 
     <div class="actions">
@@ -57,31 +365,886 @@
 
   <div class="info">
     <strong>Recognition workflow</strong><br><br>
-    1. Open SheetScan or Notalumi.<br>
-    2. Upload your original printed PDF.<br>
-    3. Check whether all five vocal staves are recognized separately.<br>
-    4. Export the recognized score as MusicXML or MXL.<br>
-    5. Return to ChoirVerse.<br>
-    6. Import the exported MusicXML file.<br>
-    7. Check the separate tracks in the Choir Mixer.
+    1. Upload the same original PDF to either OMR tool.<br>
+    2. Check whether all five vocal staves are recognized separately.<br>
+    3. Export as MusicXML or compressed MusicXML (.mxl).<br>
+    4. Return to ChoirVerse and import the exported file.<br>
+    5. Check the number of separate tracks in the Choir Mixer.
   </div>
 
   <div class="notice">
-    <strong>Important for five-part choir scores</strong><br><br>
-    SheetScan and Notalumi are external recognition
-    websites. They do not run directly inside ChoirVerse.
+    These are external recognition tools, not OMR engines
+    running inside ChoirVerse. Recognition quality depends
+    on the tool and the source PDF.
 
     <br><br>
 
-    Recognition results may differ. Notalumi is still
-    developing its recognition service, and complex
-    multi-part scores may not be recognized perfectly.
-
-    <br><br>
-
-    ChoirVerse can separate staves only if the exported
+    Complex multi-part scores may not be recognized perfectly.
+    ChoirVerse can separate staves only when the exported
     MusicXML contains separate staff information.
-    It cannot recover vocal parts that the OMR tool
-    has already merged or omitted.
   </div>
 </section>
+
+<!-- 03 MUSICXML IMPORT -->
+
+<section class="panel">
+  <h2>03 · Import Recognized Music</h2>
+
+  <p>
+    Upload MusicXML, XML, or compressed MusicXML (MXL).
+    ChoirVerse will separate detected staves into tracks.
+  </p>
+
+  <div class="upload">
+    <input
+      id="scoreFile"
+      type="file"
+      accept=".xml,.musicxml,.mxl,application/xml,text/xml"
+    >
+
+    <p>
+      <small>
+        Supported formats: XML, MusicXML, MXL.
+      </small>
+    </p>
+  </div>
+
+  <div id="scoreName"></div>
+  <div id="scoreSummary"></div>
+  <div id="staffSummary"></div>
+</section>
+
+<!-- 04 CHOIR MIXER -->
+
+<section class="panel">
+  <h2>04 · Choir Mixer</h2>
+
+  <p>
+    Play, mute, solo, and adjust the volume
+    of each imported musical part or detected staff.
+  </p>
+
+  <div id="tracks">
+    <p>No imported music yet.</p>
+  </div>
+
+  <div class="actions">
+    <button id="testSound" class="secondary">
+      ♪ Test Sound
+    </button>
+
+    <button id="playAll">
+      ▶ Play All
+    </button>
+
+    <button id="stop" class="secondary">
+      ■ Stop
+    </button>
+  </div>
+
+  <div id="message" role="status" aria-live="polite">
+    Ready to load your music.
+  </div>
+</section>
+
+<!-- 05 AUDIO PRACTICE -->
+
+<section class="panel">
+  <h2>05 · Audio Practice</h2>
+
+  <p>
+    Choose an audio file from your phone to listen to it.
+  </p>
+
+  <input id="audioFile" type="file" accept="audio/*">
+
+  <p id="audioName"></p>
+
+  <audio
+    id="audioPlayer"
+    controls
+    class="hidden"
+    style="width:100%">
+  </audio>
+</section>
+
+</main>
+
+<footer>
+  ChoirVerse · Your online choir practice studio
+</footer>
+
+<!-- MXL SUPPORT -->
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<script>
+"use strict";
+
+const tracks = document.getElementById("tracks");
+const message = document.getElementById("message");
+
+let scoreParts = [];
+let audioContext = null;
+let masterGain = null;
+let scheduled = [];
+let playbackTimer = null;
+let playbackToken = 0;
+
+function showMessage(text){
+  message.textContent = text;
+}
+
+/* AUDIO ENGINE */
+
+async function initializeAudio(){
+
+  const AudioCtx =
+    window.AudioContext || window.webkitAudioContext;
+
+  if(!AudioCtx){
+    throw new Error("Web Audio is not supported.");
+  }
+
+  if(!audioContext || audioContext.state === "closed"){
+
+    audioContext = new AudioCtx();
+
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 1;
+    masterGain.connect(audioContext.destination);
+
+  }
+
+  if(audioContext.state !== "running"){
+    await audioContext.resume();
+  }
+
+  if(audioContext.state !== "running"){
+    throw new Error("Audio could not start.");
+  }
+
+  return audioContext;
+}
+
+/* TEST SOUND */
+
+async function testSound(){
+
+  try{
+
+    await initializeAudio();
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    const now = audioContext.currentTime;
+
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(440,now);
+
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(.25,now+.05);
+    gain.gain.setValueAtTime(.25,now+.7);
+    gain.gain.linearRampToValueAtTime(0,now+1);
+
+    oscillator.connect(gain);
+    gain.connect(masterGain);
+
+    oscillator.start(now);
+    oscillator.stop(now+1.05);
+
+    showMessage("Test sound playing.");
+
+  }catch(error){
+
+    showMessage("Audio error: " + error.message);
+
+  }
+}
+
+document.getElementById("testSound").onclick = testSound;
+
+/* PDF PREVIEW */
+
+document.getElementById("pdfFile").addEventListener(
+  "change",
+  event => {
+
+    const file = event.target.files[0];
+
+    if(!file) return;
+
+    if(
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ){
+      showMessage("Please select a PDF file.");
+      return;
+    }
+
+    const preview = document.getElementById("pdfPreview");
+
+    if(preview.dataset.url){
+      URL.revokeObjectURL(preview.dataset.url);
+    }
+
+    const url = URL.createObjectURL(file);
+
+    preview.src = url;
+    preview.dataset.url = url;
+    preview.classList.remove("hidden");
+
+    document.getElementById("pdfName").textContent =
+      "Selected PDF: " + file.name;
+
+    showMessage(
+      "PDF loaded. Choose an OMR option to recognize the music."
+    );
+
+  }
+);
+
+/* NOTE FREQUENCY */
+
+function noteFrequency(step,octave,alter=0){
+
+  const semitones = {
+    C:0,D:2,E:4,F:5,G:7,A:9,B:11
+  };
+
+  if(!(step in semitones)) return 0;
+
+  const midi =
+    (octave+1)*12 + semitones[step] + alter;
+
+  return 440*Math.pow(2,(midi-69)/12);
+}
+
+/* XML HELPERS */
+
+function child(element,name){
+
+  return [...element.children].find(
+    item => item.localName === name
+  );
+
+}
+
+function descendants(element,name){
+
+  return [...element.getElementsByTagName("*")].filter(
+    item => item.localName === name
+  );
+
+}
+
+function value(element,name){
+
+  const found = child(element,name);
+
+  return found ? found.textContent.trim() : "";
+
+}
+
+/* READ MUSICXML OR MXL */
+
+async function readScoreFile(file){
+
+  const lower = file.name.toLowerCase();
+
+  if(lower.endsWith(".mxl")){
+
+    if(!window.JSZip){
+      throw new Error(
+        "MXL library did not load. Check your internet connection."
+      );
+    }
+
+    const zip = await JSZip.loadAsync(file);
+
+    const container = zip.file("META-INF/container.xml");
+
+    if(container){
+
+      const containerText = await container.async("text");
+
+      const doc = new DOMParser().parseFromString(
+        containerText,
+        "application/xml"
+      );
+
+      const rootfile = descendants(doc,"rootfile")[0];
+
+      const path = rootfile &&
+        rootfile.getAttribute("full-path");
+
+      if(path && zip.file(path)){
+        return await zip.file(path).async("text");
+      }
+
+    }
+
+    const candidate = Object.keys(zip.files).find(
+      name =>
+        /\.(musicxml|xml)$/i.test(name) &&
+        !name.startsWith("META-INF/")
+    );
+
+    if(!candidate){
+      throw new Error("No MusicXML document found in MXL.");
+    }
+
+    return await zip.file(candidate).async("text");
+
+  }
+
+  return await file.text();
+}
+
+/* IMPORT MUSICXML — SEPARATE STAVES */
+
+document.getElementById("scoreFile").addEventListener(
+  "change",
+  async event => {
+
+    const file = event.target.files[0];
+
+    if(!file) return;
+
+    try{
+
+      showMessage("Reading musical score...");
+
+      const xmlText = await readScoreFile(file);
+
+      const xml = new DOMParser().parseFromString(
+        xmlText,
+        "application/xml"
+      );
+
+      if(xml.getElementsByTagName("parsererror").length){
+        throw new Error("Invalid MusicXML file.");
+      }
+
+      const scorePartList = descendants(xml,"score-part");
+      const partElements = descendants(xml,"part");
+
+      if(!partElements.length){
+        throw new Error("No musical parts found.");
+      }
+
+      const partNames = {};
+
+      scorePartList.forEach(part => {
+
+        partNames[part.getAttribute("id")] =
+          value(part,"part-name") || "Musical Part";
+
+      });
+
+      const importedTracks = [];
+
+      let totalStaves = 0;
+
+      partElements.forEach((part,partIndex) => {
+
+        const partName =
+          partNames[part.getAttribute("id")] ||
+          `Part ${partIndex+1}`;
+
+        const staffGroups = new Map();
+
+        let divisions = 1;
+        let tempo = 100;
+        let measureStart = 0;
+
+        [...part.children].forEach(measure => {
+
+          if(measure.localName !== "measure") return;
+
+          let cursor = 0;
+          let measureMaximum = 0;
+
+          [...measure.children].forEach(element => {
+
+            const tag = element.localName;
+
+            if(tag === "attributes"){
+
+              const d = Number(value(element,"divisions"));
+
+              if(d > 0) divisions = d;
+
+              return;
+            }
+
+            if(tag === "direction"){
+
+              const sound = child(element,"sound");
+
+              if(sound && sound.getAttribute("tempo")){
+                tempo =
+                  Number(sound.getAttribute("tempo")) || tempo;
+              }
+
+              const metronome =
+                descendants(element,"per-minute")[0];
+
+              if(metronome){
+                tempo =
+                  Number(metronome.textContent) || tempo;
+              }
+
+              return;
+            }
+
+            if(tag === "backup"){
+
+              cursor = Math.max(
+                0,
+                cursor -
+                (Number(value(element,"duration")) || 0) /
+                divisions
+              );
+
+              return;
+            }
+
+            if(tag === "forward"){
+
+              cursor +=
+                (Number(value(element,"duration")) || 0) /
+                divisions;
+
+              measureMaximum =
+                Math.max(measureMaximum,cursor);
+
+              return;
+            }
+
+            if(tag !== "note") return;
+
+            const staffNumber =
+              value(element,"staff") || "1";
+
+            if(!staffGroups.has(staffNumber)){
+              staffGroups.set(staffNumber,[]);
+            }
+
+            const events = staffGroups.get(staffNumber);
+
+            const durationUnits =
+              Number(value(element,"duration")) || divisions;
+
+            const durationBeats =
+              durationUnits / divisions;
+
+            const isChord = !!child(element,"chord");
+            const isGrace = !!child(element,"grace");
+            const isRest = !!child(element,"rest");
+
+            const pitch = child(element,"pitch");
+
+            if(pitch && !isGrace && !isRest){
+
+              const frequency = noteFrequency(
+                value(pitch,"step"),
+                Number(value(pitch,"octave")),
+                Number(value(pitch,"alter")) || 0
+              );
+
+              if(frequency > 0){
+
+                events.push({
+                  time:measureStart + cursor,
+                  duration:durationBeats,
+                  frequency
+                });
+
+              }
+
+            }
+
+            if(!isChord && !isGrace){
+              cursor += durationBeats;
+            }
+
+            measureMaximum =
+              Math.max(measureMaximum,cursor);
+
+          });
+
+          measureStart += measureMaximum;
+
+        });
+
+        const staffNumbers = [...staffGroups.keys()].sort(
+          (a,b) => Number(a)-Number(b)
+        );
+
+        totalStaves += staffNumbers.length;
+
+        staffNumbers.forEach(staffNumber => {
+
+          const multipleStaves = staffNumbers.length > 1;
+
+          importedTracks.push({
+
+            name: multipleStaves
+              ? `${partName} — Staff ${staffNumber}`
+              : partName,
+
+            detail: multipleStaves
+              ? `${partName} · Staff ${staffNumber}`
+              : `Part ${partIndex+1} · Staff ${staffNumber}`,
+
+            events: staffGroups.get(staffNumber),
+            tempo
+
+          });
+
+        });
+
+      });
+
+      stopPlayback();
+
+      scoreParts = importedTracks;
+
+      renderTracks();
+
+      document.getElementById("scoreName").textContent =
+        "Loaded file: " + file.name;
+
+      const totalNotes = scoreParts.reduce(
+        (total,part) => total + part.events.length,
+        0
+      );
+
+      document.getElementById("scoreSummary").textContent =
+        `${scoreParts.length} separate tracks · ${totalNotes} pitched note events`;
+
+      document.getElementById("staffSummary").textContent =
+        `${partElements.length} MusicXML parts · ${totalStaves} detected staves`;
+
+      showMessage(
+        totalNotes
+          ? "Score imported. Check the separate tracks and test playback."
+          : "File loaded, but no playable pitched notes were found."
+      );
+
+    }catch(error){
+
+      showMessage("Import error: " + error.message);
+
+    }
+
+  }
+);
+
+/* TRACK CONTROLS */
+
+function setupTrack(row){
+
+  const play = row.querySelector(".play-part");
+  const mute = row.querySelector(".mute");
+  const solo = row.querySelector(".solo");
+
+  play.onclick = () => {
+    playParts(Number(row.dataset.index));
+  };
+
+  mute.onclick = () => {
+
+    row.dataset.muted =
+      row.dataset.muted === "true" ? "false" : "true";
+
+    mute.classList.toggle(
+      "active",
+      row.dataset.muted === "true"
+    );
+
+  };
+
+  solo.onclick = () => {
+
+    row.dataset.solo =
+      row.dataset.solo === "true" ? "false" : "true";
+
+    solo.classList.toggle(
+      "active",
+      row.dataset.solo === "true"
+    );
+
+  };
+
+}
+
+/* DYNAMIC TRACK DISPLAY */
+
+function renderTracks(){
+
+  tracks.innerHTML = "";
+
+  if(!scoreParts.length){
+    tracks.textContent = "No imported music yet.";
+    return;
+  }
+
+  scoreParts.forEach((part,index) => {
+
+    const row = document.createElement("div");
+
+    row.className = "track";
+    row.dataset.index = index;
+    row.dataset.muted = "false";
+    row.dataset.solo = "false";
+
+    row.innerHTML = `
+      <div>
+        <strong></strong>
+        <small></small>
+      </div>
+
+      <div class="controls">
+        <button class="play-part">▶ Play</button>
+        <button class="secondary mute">Mute</button>
+        <button class="secondary solo">Solo</button>
+        <input
+          class="volume"
+          type="range"
+          min="0"
+          max="100"
+          value="80"
+          aria-label="Part volume"
+        >
+      </div>
+    `;
+
+    row.querySelector("strong").textContent = part.name;
+    row.querySelector("small").textContent = part.detail;
+
+    tracks.appendChild(row);
+
+    setupTrack(row);
+
+  });
+
+}
+
+/* STOP PLAYBACK */
+
+function stopPlayback(){
+
+  playbackToken++;
+
+  if(playbackTimer){
+    clearTimeout(playbackTimer);
+    playbackTimer = null;
+  }
+
+  scheduled.forEach(oscillator => {
+
+    try{
+      oscillator.stop();
+    }catch(error){}
+
+  });
+
+  scheduled = [];
+
+}
+
+/* PLAY MUSIC */
+
+async function playParts(selectedIndex=null){
+
+  if(!scoreParts.length){
+    showMessage("Please import a MusicXML score first.");
+    return;
+  }
+
+  try{
+
+    await initializeAudio();
+
+    stopPlayback();
+
+    const token = playbackToken;
+
+    const rows = [...tracks.querySelectorAll(".track")];
+
+    const hasSolo = rows.some(
+      row => row.dataset.solo === "true"
+    );
+
+    const start = audioContext.currentTime + 0.15;
+
+    let noteCount = 0;
+    let longestEnd = start;
+
+    scoreParts.forEach((part,index) => {
+
+      const row = rows[index];
+
+      if(!row) return;
+
+      if(
+        selectedIndex !== null &&
+        index !== selectedIndex
+      ) return;
+
+      if(row.dataset.muted === "true") return;
+
+      if(
+        selectedIndex === null &&
+        hasSolo &&
+        row.dataset.solo !== "true"
+      ) return;
+
+      const volume =
+        Number(row.querySelector(".volume").value)/100;
+
+      const secondsPerBeat =
+        60/(part.tempo || 100);
+
+      part.events.forEach(note => {
+
+        if(
+          !Number.isFinite(note.frequency) ||
+          note.frequency <= 0
+        ) return;
+
+        const when =
+          start + note.time * secondsPerBeat;
+
+        const duration = Math.max(
+          .08,
+          note.duration * secondsPerBeat
+        );
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = "sine";
+
+        oscillator.frequency.setValueAtTime(
+          note.frequency,
+          when
+        );
+
+        const peak = volume * .13;
+
+        gain.gain.setValueAtTime(0,when);
+
+        gain.gain.linearRampToValueAtTime(
+          peak,
+          when+.02
+        );
+
+        gain.gain.setValueAtTime(
+          peak,
+          when+duration*.85
+        );
+
+        gain.gain.linearRampToValueAtTime(
+          0,
+          when+duration
+        );
+
+        oscillator.connect(gain);
+        gain.connect(masterGain);
+
+        oscillator.start(when);
+        oscillator.stop(when+duration+.03);
+
+        scheduled.push(oscillator);
+
+        noteCount++;
+
+        longestEnd = Math.max(
+          longestEnd,
+          when+duration
+        );
+
+      });
+
+    });
+
+    if(!noteCount){
+      showMessage("No playable notes found in the selected tracks.");
+      return;
+    }
+
+    showMessage(
+      selectedIndex !== null
+        ? "Playing " + scoreParts[selectedIndex].name
+        : "Playing all selected choir parts."
+    );
+
+    playbackTimer = setTimeout(() => {
+
+      if(token !== playbackToken) return;
+
+      scheduled = [];
+      playbackTimer = null;
+
+      showMessage("Playback finished.");
+
+    },Math.max(
+      0,
+      (longestEnd-audioContext.currentTime)*1000+200
+    ));
+
+  }catch(error){
+
+    showMessage("Playback error: " + error.message);
+
+  }
+
+}
+
+/* MAIN BUTTONS */
+
+document.getElementById("playAll").onclick = () => {
+  playParts();
+};
+
+document.getElementById("stop").onclick = () => {
+  stopPlayback();
+  showMessage("Playback stopped.");
+};
+
+/* AUDIO FILE IMPORT */
+
+document.getElementById("audioFile").addEventListener(
+  "change",
+  event => {
+
+    const file = event.target.files[0];
+
+    if(!file) return;
+
+    const player = document.getElementById("audioPlayer");
+
+    if(player.dataset.url){
+      URL.revokeObjectURL(player.dataset.url);
+    }
+
+    const url = URL.createObjectURL(file);
+
+    player.src = url;
+    player.dataset.url = url;
+
+    player.classList.remove("hidden");
+
+    document.getElementById("audioName").textContent =
+      "Selected audio: " + file.name;
+
+  }
+);
+
+</script>
+</body>
+</html>
